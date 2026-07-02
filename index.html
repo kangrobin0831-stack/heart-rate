@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#e63946">
+<title>심박수 계산기</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --red: #e63946;
+    --red-dark: #c1121f;
+    --bg: #0f1115;
+    --card: #1a1d24;
+    --card2: #232732;
+    --text: #f1f3f5;
+    --muted: #9aa3af;
+    --line: #2c313c;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px;
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+  header { text-align: center; padding: 12px 0 20px; }
+  header h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+  header h1 .heart { color: var(--red); display: inline-block; animation: beat 1.2s ease-in-out infinite; }
+  @keyframes beat { 0%,100%{transform:scale(1)} 15%{transform:scale(1.25)} 30%{transform:scale(1)} 45%{transform:scale(1.15)} }
+  header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .tabs { display: flex; background: var(--card); border-radius: 14px; padding: 5px; margin-bottom: 18px; }
+  .tab { flex: 1; text-align: center; padding: 11px 0; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all .2s; border: none; background: none; font-family: inherit; }
+  .tab.active { background: var(--red); color: #fff; }
+
+  .panel { display: none; animation: fade .25s ease; }
+  .panel.active { display: block; }
+  @keyframes fade { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)} }
+
+  .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 7px; font-weight: 600; }
+  .field { margin-bottom: 16px; }
+  input[type=number] {
+    width: 100%; background: var(--card2); border: 1px solid var(--line); color: var(--text);
+    font-size: 20px; font-weight: 700; padding: 13px 14px; border-radius: 12px; font-family: inherit;
+    -moz-appearance: textfield;
+  }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input:focus { outline: none; border-color: var(--red); }
+
+  .seg { display: flex; gap: 8px; }
+  .seg button {
+    flex: 1; background: var(--card2); border: 1px solid var(--line); color: var(--muted);
+    padding: 11px 6px; border-radius: 11px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .18s;
+  }
+  .seg button.on { background: var(--red); border-color: var(--red); color: #fff; }
+  .seg .hint { font-size: 11px; opacity: .8; display:block; margin-top:2px; font-weight:500; }
+
+  .btn-primary {
+    width: 100%; background: var(--red); color: #fff; border: none; padding: 16px; border-radius: 14px;
+    font-size: 17px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background .18s;
+  }
+  .btn-primary:active { background: var(--red-dark); }
+
+  .maxhr { text-align: center; padding: 20px; background: linear-gradient(135deg, var(--red), var(--red-dark)); border-radius: 16px; margin-bottom: 14px; }
+  .maxhr .num { font-size: 46px; font-weight: 800; line-height: 1; }
+  .maxhr .lbl { font-size: 13px; opacity: .9; margin-top: 6px; }
+
+  .zone { display: flex; align-items: center; gap: 12px; padding: 13px; border-radius: 12px; margin-bottom: 9px; background: var(--card2); }
+  .zone .bar { width: 6px; align-self: stretch; border-radius: 3px; }
+  .zone .info { flex: 1; }
+  .zone .info .name { font-weight: 700; font-size: 15px; }
+  .zone .info .desc { font-size: 12px; color: var(--muted); }
+  .zone .bpm { text-align: right; font-weight: 800; font-size: 17px; white-space: nowrap; }
+  .zone .bpm small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  /* 측정 */
+  .tapzone {
+    background: radial-gradient(circle at center, var(--card2), var(--card));
+    border: 2px solid var(--line); border-radius: 20px; padding: 40px 20px; text-align: center;
+    cursor: pointer; user-select: none; transition: transform .08s, border-color .2s; margin-bottom: 14px;
+  }
+  .tapzone:active { transform: scale(.97); border-color: var(--red); }
+  .tapzone .big-heart { font-size: 70px; color: var(--red); line-height: 1; }
+  .tapzone.pulse .big-heart { animation: pop .18s ease; }
+  @keyframes pop { 50%{transform:scale(1.3)} }
+  .tapzone .tap-text { margin-top: 12px; font-size: 15px; color: var(--muted); font-weight: 600; }
+  .tapzone .count { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+  .result-bpm { text-align: center; padding: 22px; background: var(--card); border-radius: 16px; margin-bottom: 12px; }
+  .result-bpm .num { font-size: 52px; font-weight: 800; color: var(--red); line-height: 1; }
+  .result-bpm .num.dim { color: var(--muted); font-size: 40px; }
+  .result-bpm .lbl { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .status-txt { text-align:center; font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  .row2 { display: flex; gap: 10px; }
+  .row2 .btn-ghost {
+    flex: 1; background: var(--card2); border: 1px solid var(--line); color: var(--text);
+    padding: 13px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .row2 .btn-ghost:active { background: var(--line); }
+
+  .note { font-size: 11.5px; color: var(--muted); text-align: center; padding: 14px 8px 4px; line-height: 1.6; }
+  footer { text-align: center; font-size: 11px; color: var(--muted); padding: 18px 0 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="heart">&#10084;</span> 심박수 계산기</h1>
+  <p>목표 심박수 존 계산 &amp; 실시간 측정</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="zone">목표 심박수 존</button>
+  <button class="tab" data-tab="measure">심박수 측정</button>
+</div>
+
+<!-- ===== 목표 심박수 존 ===== -->
+<div class="panel active" id="panel-zone">
+  <div class="card">
+    <div class="field">
+      <label>나이 (만)</label>
+      <input type="number" id="age" placeholder="예: 30" min="1" max="120" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label>안정시 심박수 (선택 · 더 정확)</label>
+      <input type="number" id="rest" placeholder="예: 65 (아침 기상 직후 측정값)" min="30" max="150" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label>최대 심박수 공식</label>
+      <div class="seg" id="formula">
+        <button class="on" data-f="fox">220 &minus; 나이<span class="hint">가장 널리 쓰임</span></button>
+        <button data-f="tanaka">208 &minus; 0.7&times;나이<span class="hint">Tanaka · 정확</span></button>
+      </div>
+    </div>
+    <button class="btn-primary" id="calcBtn">계산하기</button>
+  </div>
+
+  <div id="zoneResult" style="display:none">
+    <div class="maxhr">
+      <div class="num" id="maxHrNum">0</div>
+      <div class="lbl">최대 심박수 (bpm)</div>
+    </div>
+    <div class="card" id="zoneList"></div>
+    <p class="note" id="methodNote"></p>
+  </div>
+</div>
+
+<!-- ===== 심박수 측정 ===== -->
+<div class="panel" id="panel-measure">
+  <div class="tapzone" id="tapzone">
+    <div class="big-heart">&#10084;</div>
+    <div class="tap-text">심장 박동에 맞춰 탭하세요</div>
+    <div class="count" id="tapCount">시작하려면 화면을 누르세요</div>
+  </div>
+
+  <div class="result-bpm">
+    <div class="num dim" id="bpmNum">--</div>
+    <div class="lbl">분당 심박수 (bpm)</div>
+    <div class="status-txt" id="bpmStatus"></div>
+  </div>
+
+  <div class="row2">
+    <button class="btn-ghost" id="resetBtn">초기화</button>
+    <button class="btn-ghost" id="doneBtn">측정 완료</button>
+  </div>
+  <p class="note">
+    맥박이 느껴지는 손목이나 목에 손가락을 대고, 느껴지는 박동마다 화면을 탭하세요.<br>
+    최소 10회 이상 탭하면 정확도가 높아집니다.
+  </p>
+</div>
+
+<footer>본 계산기는 참고용이며 의료 진단을 대체하지 않습니다.</footer>
+
+<script>
+// ---------- 탭 전환 ----------
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- 공식 선택 ----------
+let formula = 'fox';
+document.querySelectorAll('#formula button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#formula button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    formula = b.dataset.f;
+  });
+});
+
+// ---------- 존 계산 ----------
+const ZONES = [
+  { name: '워밍업 · 회복',   lo: 0.50, hi: 0.60, color: '#4dabf7', desc: '가벼운 준비운동, 회복' },
+  { name: '지방 연소',       lo: 0.60, hi: 0.70, color: '#38d9a9', desc: '체지방 감량에 효과적' },
+  { name: '유산소',          lo: 0.70, hi: 0.80, color: '#fcc419', desc: '심폐지구력 향상' },
+  { name: '무산소 · 고강도',  lo: 0.80, hi: 0.90, color: '#ff922b', desc: '경기력·속도 향상' },
+  { name: '최대 노력',       lo: 0.90, hi: 1.00, color: '#e63946', desc: '단시간만 · 전력 질주' }
+];
+
+document.getElementById('calcBtn').addEventListener('click', () => {
+  const age = parseInt(document.getElementById('age').value, 10);
+  const rest = parseInt(document.getElementById('rest').value, 10);
+  if (!age || age < 1 || age > 120) { alert('나이를 올바르게 입력하세요.'); return; }
+
+  const maxHr = formula === 'fox' ? Math.round(220 - age) : Math.round(208 - 0.7 * age);
+  const useKarvonen = rest && rest >= 30 && rest < maxHr;
+
+  document.getElementById('maxHrNum').textContent = maxHr;
+
+  let html = '';
+  ZONES.forEach(z => {
+    let lo, hi;
+    if (useKarvonen) {
+      lo = Math.round((maxHr - rest) * z.lo + rest);
+      hi = Math.round((maxHr - rest) * z.hi + rest);
+    } else {
+      lo = Math.round(maxHr * z.lo);
+      hi = Math.round(maxHr * z.hi);
+    }
+    html += `<div class="zone">
+      <div class="bar" style="background:${z.color}"></div>
+      <div class="info"><div class="name">${z.name}</div><div class="desc">${z.desc}</div></div>
+      <div class="bpm">${lo}&ndash;${hi}<small>${Math.round(z.lo*100)}&ndash;${Math.round(z.hi*100)}%</small></div>
+    </div>`;
+  });
+  document.getElementById('zoneList').innerHTML = html;
+
+  const fName = formula === 'fox' ? '220 − 나이' : 'Tanaka (208 − 0.7×나이)';
+  document.getElementById('methodNote').innerHTML = useKarvonen
+    ? `계산 방식: ${fName} + 카르보넨 공식 (안정시 심박수 ${rest}bpm 반영). 여유심박수(HRR) 기반이라 더 개인화된 값입니다.`
+    : `계산 방식: ${fName} 기반 단순 백분율. 안정시 심박수를 입력하면 카르보넨 공식으로 더 정확해집니다.`;
+
+  document.getElementById('zoneResult').style.display = 'block';
+  document.getElementById('zoneResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+
+// ---------- 탭 측정 ----------
+let taps = [];
+const tapzone = document.getElementById('tapzone');
+const bpmNum = document.getElementById('bpmNum');
+const bpmStatus = document.getElementById('bpmStatus');
+const tapCount = document.getElementById('tapCount');
+
+function registerTap() {
+  const now = Date.now();
+  // 3초 이상 텀이면 새로 시작
+  if (taps.length && now - taps[taps.length - 1] > 3000) taps = [];
+  taps.push(now);
+
+  tapzone.classList.remove('pulse'); void tapzone.offsetWidth; tapzone.classList.add('pulse');
+
+  if (taps.length < 2) {
+    tapCount.textContent = '계속 탭하세요… (' + taps.length + '회)';
+    return;
+  }
+  const intervals = [];
+  for (let i = 1; i < taps.length; i++) intervals.push(taps[i] - taps[i-1]);
+  const avg = intervals.reduce((a,b)=>a+b,0) / intervals.length;
+  const bpm = Math.round(60000 / avg);
+
+  bpmNum.textContent = bpm;
+  bpmNum.classList.remove('dim');
+  tapCount.textContent = taps.length + '회 탭됨';
+
+  if (taps.length < 10) {
+    bpmStatus.textContent = '측정 중… 10회 이상이면 더 정확해요';
+    bpmStatus.style.color = 'var(--muted)';
+  } else {
+    let msg, color;
+    if (bpm < 60) { msg = '느린 편 (서맥 범위 · 운동선수는 정상일 수 있음)'; color = '#4dabf7'; }
+    else if (bpm <= 100) { msg = '정상 안정시 범위 (60–100 bpm)'; color = '#38d9a9'; }
+    else { msg = '빠른 편 (빈맥 범위 · 활동/긴장 시 정상일 수 있음)'; color = '#ff922b'; }
+    bpmStatus.textContent = msg;
+    bpmStatus.style.color = color;
+  }
+}
+
+tapzone.addEventListener('pointerdown', (e) => { e.preventDefault(); registerTap(); });
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  taps = [];
+  bpmNum.textContent = '--';
+  bpmNum.classList.add('dim');
+  bpmStatus.textContent = '';
+  tapCount.textContent = '시작하려면 화면을 누르세요';
+});
+
+document.getElementById('doneBtn').addEventListener('click', () => {
+  if (taps.length < 5) { alert('정확한 측정을 위해 최소 5회 이상 탭해주세요.'); return; }
+  const intervals = [];
+  for (let i = 1; i < taps.length; i++) intervals.push(taps[i] - taps[i-1]);
+  const avg = intervals.reduce((a,b)=>a+b,0) / intervals.length;
+  const bpm = Math.round(60000 / avg);
+  bpmStatus.textContent = '측정 완료: ' + bpm + ' bpm (' + taps.length + '회 기준)';
+  bpmStatus.style.color = 'var(--red)';
+});
+</script>
+</body>
+</html>
